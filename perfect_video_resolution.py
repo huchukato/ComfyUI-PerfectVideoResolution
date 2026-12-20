@@ -441,13 +441,15 @@ class ComfyUI_PerfectVideoResolution:
             },
         }
 
-    RETURN_TYPES = ("INT", "INT", "IMAGE", "IMAGE", "MASK", "STRING")
-    RETURN_NAMES = ("width", "height", "IMAGE", "IMAGE2", "MASK", "resolution_info")
+    RETURN_TYPES = ("INT", "INT", "IMAGE", "IMAGE", "MASK", "STRING") + ("IMAGE",) * 7
+    RETURN_NAMES = ("width", "height", "IMAGE", "IMAGE2", "MASK", "resolution_info") + tuple(
+        f"IMAGE{i}" for i in range(3, 10)
+    )
     FUNCTION = "calculate"
     CATEGORY = "utils"
 
     @classmethod
-    def VALIDATE_INPUTS(cls, resolution=None):
+    def VALIDATE_INPUTS(cls, resolution=None, **_kwargs):
         return True
 
     def calculate(
@@ -465,6 +467,7 @@ class ComfyUI_PerfectVideoResolution:
         image2=None,
         mask=None,
         unique_id=None,
+        **kwargs,
     ):
         config = MODEL_CONFIG.get(model, MODEL_CONFIG["WAN 2.2"])
         presets = config["presets"]
@@ -472,12 +475,19 @@ class ComfyUI_PerfectVideoResolution:
         fallback_aspect = config["fallback_aspect"]
         default_divisible_by = config["default_divisible_by"]
 
+        # Growable reference slots image3..image9 (MMH3 R2VA takes up to 9).
+        extra_images = [kwargs.get(f"image{i}") for i in range(3, 10)]
+
         if divisible_by <= 0:
             divisible_by = default_divisible_by
 
         # Prefer the primary image input for aspect detection, but fall back
-        # to image2 so a loader wired only there still drives the aspect.
-        image_dims = _image_dimensions(image) or _image_dimensions(image2)
+        # to the other slots so a loader wired elsewhere still drives it.
+        image_dims = None
+        for img in (image, image2, *extra_images):
+            image_dims = _image_dimensions(img)
+            if image_dims is not None:
+                break
         resolved_aspect = aspect_ratio
         resolved_resolution_label = resolution
         target_w, target_h = _parse_resolution(presets, aspect_ratio, resolution, fallback_aspect)
@@ -527,6 +537,13 @@ class ComfyUI_PerfectVideoResolution:
         else:
             mask_out = torch.ones((1, target_h, target_w), dtype=torch.float32)
 
+        extra_outs = [
+            _resize_tensor(img, target_w, target_h, upscale, upscale_method, small_image_mode, pad_color, is_mask=False)
+            if img is not None
+            else torch.zeros((1, target_h, target_w, 3), dtype=torch.float32)
+            for img in extra_images
+        ]
+
         approx_mb = (target_w * target_h * 3) / (1024 * 1024)
         resolution_info = f"{target_w}x{target_h} | {approx_mb:.2f}MB | {target_w*target_h:,} pixels"
 
@@ -541,7 +558,7 @@ class ComfyUI_PerfectVideoResolution:
             except Exception:
                 pass
 
-        result = (int(target_w), int(target_h), image_out, image2_out, mask_out, resolution_info)
+        result = (int(target_w), int(target_h), image_out, image2_out, mask_out, resolution_info, *extra_outs)
 
         if image_dims is None:
             return result

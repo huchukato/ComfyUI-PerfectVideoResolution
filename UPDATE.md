@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.5
+
+- Growable reference-image slots (MMH3 R2VA style, up to 9 images): the node now starts with a single `image` input — connect it and `image2` appears, keep wiring and slots grow to `image9`; disconnect and the extras collapse. Each extra image gets a matching `IMAGE3`..`IMAGE9` output that appears at the tail of the node, resized to the same target as `IMAGE`/`IMAGE2`. `mask` stays the last input and the two base outputs are unchanged, so existing workflows keep working untouched.
+
 ## Version 0.1.4
 
 - Forge UI restyle (same look as the QwenVL-Mod "Qwen Forge" pack): the model/aspect/resolution combos are replaced by a themed DOM panel — segmented model switch, aspect-ratio chip grid with scaled glyphs, resolution list with preset labels + pixel sizes, and a live `W × H` readout. The six advanced options (divisible_by, upscale, method, small_image_mode, pad_color, use_image_aspect) move into a collapsible "Advanced" section. All hidden widgets still serialize their values, so existing workflows load unchanged. Node gets the ForgeHub accent title/body colours.

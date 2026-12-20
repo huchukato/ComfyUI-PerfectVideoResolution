@@ -300,6 +300,73 @@ const ADVANCED_WIDGETS = [
   "use_image_aspect",
 ];
 
+// Growable reference slots, same discipline as QwenVL-Mod's forge_face:
+// always exactly one empty trailing image input — connect it and the next
+// appears (up to 9, the MMH3 R2VA max). Matching IMAGE3..9 outputs are
+// declared at the tail of RETURN_TYPES and shown/hidden append-only, so
+// existing link slot indices never shift. `mask` stays the last input.
+const MAX_IMAGES = 9;
+const IMAGE_SLOT = /^image\d*$/;
+const EXTRA_OUT = /^IMAGE[3-9]$/;
+
+function reindexLinks(node) {
+  node.inputs.forEach((inp, idx) => {
+    if (inp.link != null && node.graph?.links?.[inp.link]) {
+      node.graph.links[inp.link].target_slot = idx;
+    }
+  });
+}
+
+function growImageSlots(node) {
+  if (app.configuringGraph) return;
+  const slots = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? ""));
+  for (let i = slots.length - 1; i > 0; i--) {
+    if (slots[i].link == null && slots[i - 1].link == null) {
+      node.removeInput(node.inputs.indexOf(slots[i]));
+      slots.pop();
+      reindexLinks(node);
+    } else break;
+  }
+  const last = slots[slots.length - 1];
+  if (last?.link != null && slots.length < MAX_IMAGES) {
+    node.addInput(`image${slots.length + 1}`, "IMAGE");
+    const maskIdx = node.inputs.findIndex((i) => i.name === "mask");
+    if (maskIdx >= 0 && maskIdx < node.inputs.length - 1) {
+      const added = node.inputs.pop();
+      node.inputs.splice(maskIdx, 0, added);
+      reindexLinks(node);
+    }
+  }
+  syncImageOutputs(node);
+}
+
+function syncImageOutputs(node) {
+  const count = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? "")).length;
+  const wanted = Math.max(0, count - 2); // IMAGE and IMAGE2 are always present
+  const extras = () => (node.outputs ?? []).filter((o) => EXTRA_OUT.test(o.name ?? ""));
+  while (extras().length < wanted) node.addOutput(`IMAGE${3 + extras().length}`, "IMAGE");
+  while (extras().length > wanted) {
+    const last = extras().pop();
+    if (last.links?.length) break;
+    node.removeOutput(node.outputs.indexOf(last));
+  }
+}
+
+function initSlots(node) {
+  if (app.configuringGraph) return;
+  // Fresh nodes start minimal: a single empty image input, only the two
+  // fixed outputs visible; extra slots grow on connect.
+  const image2 = node.inputs?.find((i) => i.name === "image2");
+  if (image2 && image2.link == null) {
+    node.removeInput(node.inputs.indexOf(image2));
+    reindexLinks(node);
+  }
+  for (let n = 9; n >= 3; n--) {
+    const idx = node.outputs?.findIndex((o) => o.name === `IMAGE${n}`) ?? -1;
+    if (idx >= 0) node.removeOutput(idx);
+  }
+}
+
 function setWidget(widget, value) {
   widget.value = value;
   widget.callback?.(value);
@@ -389,6 +456,17 @@ function buildForgePanel(node, widgets, config) {
 
 app.registerExtension({
   name: "perfect_video_resolution.dynamic_lists",
+
+  beforeRegisterNodeDef(nodeType, nodeData) {
+    if (nodeData?.name !== "ComfyUI-PerfectVideoResolution") return;
+    const origConn = nodeType.prototype.onConnectionsChange;
+    nodeType.prototype.onConnectionsChange = function () {
+      const ret = origConn?.apply(this, arguments);
+      growImageSlots(this);
+      return ret;
+    };
+  },
+
   async nodeCreated(node) {
     const config = configForNode(node);
     if (!config) return;
@@ -428,6 +506,7 @@ app.registerExtension({
     fxHideWidget(aspectWidget);
     fxHideWidget(resWidget);
     buildForgePanel(node, { modelWidget, aspectWidget, resWidget }, config);
+    initSlots(node);
   },
 
   loadedGraphNode(node) {
