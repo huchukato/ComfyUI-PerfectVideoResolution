@@ -1,4 +1,5 @@
-import { app } from "../../scripts/app.js";
+import { app } from "/scripts/app.js";
+import { injectForgeTheme, fxDOMPanel, fxEl, fxHideWidget, fxGroupWidgets } from "./forge_ui.js";
 
 const MODEL_CONFIGS = {
   "WAN 2.2": {
@@ -282,11 +283,108 @@ function updateResolutionOptions(node, config, preferred = {}) {
 
   syncWidgetValues(node);
   node.setDirtyCanvas(true, true);
+  node.__pvrRefresh?.();
 }
 
 function extractState(output) {
   const state = output?.perfect_video_resolution_state;
   return Array.isArray(state) ? state[0] : state;
+}
+
+const ADVANCED_WIDGETS = [
+  "divisible_by",
+  "upscale",
+  "upscale_method",
+  "small_image_mode",
+  "pad_color",
+  "use_image_aspect",
+];
+
+function setWidget(widget, value) {
+  widget.value = value;
+  widget.callback?.(value);
+}
+
+function aspectGlyph(aspect) {
+  const m = /^(\d+)\s*:\s*(\d+)$/.exec(aspect);
+  if (!m) return null;
+  const w = Number(m[1]);
+  const h = Number(m[2]);
+  const scale = 14 / Math.max(w, h);
+  const g = fxEl("span", "pvr-glyph");
+  g.style.width = `${Math.max(4, Math.round(w * scale))}px`;
+  g.style.height = `${Math.max(4, Math.round(h * scale))}px`;
+  return g;
+}
+
+function buildForgePanel(node, widgets, config) {
+  injectForgeTheme();
+  const { modelWidget, aspectWidget, resWidget } = widgets;
+
+  const panel = fxEl("div", "fx-panel pvr-panel");
+
+  const models = fxEl("div", "pvr-models");
+  for (const name of Object.keys(config)) {
+    const b = fxEl("button", "pvr-seg", name);
+    b.onclick = () => setWidget(modelWidget, name);
+    b.dataset.model = name;
+    models.append(b);
+  }
+
+  const aspects = fxEl("div", "pvr-aspects");
+  const ress = fxEl("div", "pvr-ress");
+  const readout = fxEl("div", "pvr-readout");
+
+  panel.append(models, aspects, ress, readout);
+  const syncMirrors = fxGroupWidgets(node, panel, "Advanced", ADVANCED_WIDGETS);
+
+  const refresh = () => {
+    const model = modelWidget.value;
+    const aspect = aspectWidget.value;
+    const res = resWidget.value;
+
+    for (const b of models.children) b.classList.toggle("on", b.dataset.model === model);
+
+    aspects.replaceChildren();
+    for (const a of aspectWidget.options?.values ?? []) {
+      const chip = fxEl("button", "pvr-chip");
+      chip.dataset.aspect = a;
+      const g = aspectGlyph(a);
+      if (g) chip.append(g);
+      chip.append(fxEl("span", "", a));
+      chip.classList.toggle("on", a === aspect);
+      chip.onclick = () => setWidget(aspectWidget, a);
+      aspects.append(chip);
+    }
+
+    ress.replaceChildren();
+    for (const label of resWidget.options?.values ?? []) {
+      const size = parseSize(label);
+      const note = label.replace(/\s*—.*$/, "");
+      const row = fxEl("button", "pvr-res");
+      row.append(
+        fxEl("span", "", note),
+        fxEl("span", "pvr-res-dims", size ? `${size.w}×${size.h}` : label),
+      );
+      row.classList.toggle("on", label === res);
+      row.onclick = () => setWidget(resWidget, label);
+      ress.append(row);
+    }
+
+    const size = parseSize(res);
+    readout.replaceChildren();
+    if (size) {
+      readout.append(
+        fxEl("span", "", `${size.w} × ${size.h}`),
+        fxEl("span", "pvr-readout-note", res.replace(/\s*—.*$/, "")),
+      );
+    }
+    syncMirrors();
+  };
+
+  node.__pvrRefresh = refresh;
+  fxDOMPanel(node, "pvr_panel", panel);
+  refresh();
 }
 
 app.registerExtension({
@@ -295,8 +393,8 @@ app.registerExtension({
     const config = configForNode(node);
     if (!config) return;
 
-    const { modelWidget, aspectWidget } = getWidgets(node);
-    if (!modelWidget || !aspectWidget) return;
+    const { modelWidget, aspectWidget, resWidget } = getWidgets(node);
+    if (!modelWidget || !aspectWidget || !resWidget) return;
 
     const origModelCallback = modelWidget.callback;
     modelWidget.callback = (value) => {
@@ -326,6 +424,10 @@ app.registerExtension({
     };
 
     updateResolutionOptions(node, config);
+    fxHideWidget(modelWidget);
+    fxHideWidget(aspectWidget);
+    fxHideWidget(resWidget);
+    buildForgePanel(node, { modelWidget, aspectWidget, resWidget }, config);
   },
 
   loadedGraphNode(node) {

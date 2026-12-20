@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.4
+
+- Forge UI restyle (same look as the QwenVL-Mod "Qwen Forge" pack): the model/aspect/resolution combos are replaced by a themed DOM panel — segmented model switch, aspect-ratio chip grid with scaled glyphs, resolution list with preset labels + pixel sizes, and a live `W × H` readout. The six advanced options (divisible_by, upscale, method, small_image_mode, pad_color, use_image_aspect) move into a collapsible "Advanced" section. All hidden widgets still serialize their values, so existing workflows load unchanged. Node gets the ForgeHub accent title/body colours.
+
 ## Version 0.1.3
 
 - Progress text emitted as plain text: the new ComfyUI frontend escapes HTML in progress text (DOMPurify allowlist `a`/`br` only), so the old `<tr><td>` table rows showed as raw tags. The plain `Output: W x H | MB | pixels` line renders cleanly and stays parseable by the resolution free-text path.

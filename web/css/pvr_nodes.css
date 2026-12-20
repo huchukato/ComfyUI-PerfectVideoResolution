@@ -1,0 +1,153 @@
+/* PerfectVideoResolution — Forge panel styles (extends forge_theme.css fx- vars). */
+
+.pvr-panel {
+    background: var(--fx-panel);
+    border: 1px solid var(--fx-border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pvr-label {
+    color: var(--fx-muted);
+    font: 600 10px/1 var(--fx-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Model segmented control */
+
+.pvr-models {
+    display: flex;
+    gap: 4px;
+    background: var(--fx-bg);
+    border: 1px solid var(--fx-border);
+    border-radius: 7px;
+    padding: 3px;
+}
+
+.pvr-seg {
+    flex: 1;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fx-muted);
+    font: 600 11px/1 var(--fx-font);
+    cursor: pointer;
+    transition: background 120ms, color 120ms;
+    white-space: nowrap;
+}
+
+.pvr-seg:hover { color: var(--fx-text); }
+
+.pvr-seg.on {
+    background: var(--fx-accent);
+    color: #fff;
+}
+
+/* Aspect-ratio chip grid */
+
+.pvr-aspects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.pvr-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 4px 5px;
+    border: 1px solid var(--fx-border);
+    border-radius: 6px;
+    background: var(--fx-bg);
+    color: var(--fx-muted);
+    font: 500 10.5px/1 var(--fx-font);
+    cursor: pointer;
+    transition: border-color 120ms, color 120ms, background 120ms;
+}
+
+.pvr-chip:hover {
+    color: var(--fx-text);
+    border-color: var(--fx-border-strong);
+}
+
+.pvr-chip.on {
+    background: var(--fx-accent-soft);
+    border-color: var(--fx-accent);
+    color: var(--fx-accent-hover);
+}
+
+.pvr-glyph {
+    flex: none;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+    opacity: 0.9;
+}
+
+/* Resolution list */
+
+.pvr-ress {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 200px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fx-border-strong) transparent;
+}
+
+.pvr-res {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--fx-border);
+    border-radius: 6px;
+    background: var(--fx-bg);
+    color: var(--fx-text);
+    font: 500 11px/1.2 var(--fx-font);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 120ms, background 120ms;
+}
+
+.pvr-res:hover { border-color: var(--fx-border-strong); }
+
+.pvr-res.on {
+    background: var(--fx-accent-soft);
+    border-color: var(--fx-accent);
+}
+
+.pvr-res .pvr-res-dims {
+    margin-left: auto;
+    color: var(--fx-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pvr-res.on .pvr-res-dims { color: var(--fx-accent-hover); }
+
+/* Output readout */
+
+.pvr-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px dashed var(--fx-border);
+    border-radius: 6px;
+    color: var(--fx-text);
+    font: 600 12px/1 var(--fx-font);
+    font-variant-numeric: tabular-nums;
+}
+
+.pvr-readout .pvr-readout-note {
+    color: var(--fx-faint);
+    font-size: 10px;
+    font-weight: 500;
+}
