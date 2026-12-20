@@ -360,6 +360,20 @@ function initSlots(node) {
   }
 }
 
+// After a workflow is deserialized the serialized outputs array is restored
+// verbatim, so linked extras survive a load — collapse the unlinked tail once
+// graph configuration is done (removing tail slots never shifts indices).
+function syncWhenIdle(node) {
+  if (!app.configuringGraph) return syncImageOutputs(node);
+  let tries = 0;
+  const t = setInterval(() => {
+    if (!app.configuringGraph || ++tries > 600) {
+      clearInterval(t);
+      if (!app.configuringGraph) syncImageOutputs(node);
+    }
+  }, 50);
+}
+
 function setWidget(widget, value) {
   widget.value = value;
   widget.callback?.(value);
@@ -506,5 +520,6 @@ app.registerExtension({
     const config = configForNode(node);
     if (!config) return;
     updateResolutionOptions(node, config);
+    syncWhenIdle(node);
   },
 });
