@@ -432,8 +432,7 @@ class ComfyUI_PerfectVideoResolution:
                 "use_image_aspect": ("BOOLEAN", {"default": True}),
             },
             "optional": {
-                "image": ("IMAGE",),
-                "image2": ("IMAGE",),
+                "image1": ("IMAGE",),
                 "mask": ("MASK",),
             },
             "hidden": {
@@ -441,9 +440,9 @@ class ComfyUI_PerfectVideoResolution:
             },
         }
 
-    RETURN_TYPES = ("INT", "INT", "IMAGE", "IMAGE", "MASK", "STRING") + ("IMAGE",) * 7
-    RETURN_NAMES = ("width", "height", "IMAGE", "IMAGE2", "MASK", "resolution_info") + tuple(
-        f"IMAGE{i}" for i in range(3, 10)
+    RETURN_TYPES = ("INT", "INT", "MASK", "STRING") + ("IMAGE",) * 9
+    RETURN_NAMES = ("width", "height", "MASK", "resolution_info") + tuple(
+        f"IMAGE{i}" for i in range(1, 10)
     )
     FUNCTION = "calculate"
     CATEGORY = "utils"
@@ -463,8 +462,7 @@ class ComfyUI_PerfectVideoResolution:
         small_image_mode: str,
         pad_color: str,
         use_image_aspect: bool,
-        image=None,
-        image2=None,
+        image1=None,
         mask=None,
         unique_id=None,
         **kwargs,
@@ -475,8 +473,9 @@ class ComfyUI_PerfectVideoResolution:
         fallback_aspect = config["fallback_aspect"]
         default_divisible_by = config["default_divisible_by"]
 
-        # Growable reference slots image3..image9 (MMH3 R2VA takes up to 9).
-        extra_images = [kwargs.get(f"image{i}") for i in range(3, 10)]
+        # Growable reference slots: image1 is declared, image2..image9 arrive
+        # via kwargs (MMH3 R2VA takes up to 9).
+        all_images = [image1] + [kwargs.get(f"image{i}") for i in range(2, 10)]
 
         if divisible_by <= 0:
             divisible_by = default_divisible_by
@@ -484,7 +483,7 @@ class ComfyUI_PerfectVideoResolution:
         # Prefer the primary image input for aspect detection, but fall back
         # to the other slots so a loader wired elsewhere still drives it.
         image_dims = None
-        for img in (image, image2, *extra_images):
+        for img in all_images:
             image_dims = _image_dimensions(img)
             if image_dims is not None:
                 break
@@ -516,19 +515,12 @@ class ComfyUI_PerfectVideoResolution:
         target_w = int(_round_to_multiple(target_w, divisible_by))
         target_h = int(_round_to_multiple(target_h, divisible_by))
 
-        if image is not None:
-            image_out = _resize_tensor(
-                image, target_w, target_h, upscale, upscale_method, small_image_mode, pad_color, is_mask=False
-            )
-        else:
-            image_out = torch.zeros((1, target_h, target_w, 3), dtype=torch.float32)
-
-        if image2 is not None:
-            image2_out = _resize_tensor(
-                image2, target_w, target_h, upscale, upscale_method, small_image_mode, pad_color, is_mask=False
-            )
-        else:
-            image2_out = torch.zeros((1, target_h, target_w, 3), dtype=torch.float32)
+        image_outs = [
+            _resize_tensor(img, target_w, target_h, upscale, upscale_method, small_image_mode, pad_color, is_mask=False)
+            if img is not None
+            else torch.zeros((1, target_h, target_w, 3), dtype=torch.float32)
+            for img in all_images
+        ]
 
         if mask is not None:
             mask_out = _resize_tensor(
@@ -537,20 +529,13 @@ class ComfyUI_PerfectVideoResolution:
         else:
             mask_out = torch.ones((1, target_h, target_w), dtype=torch.float32)
 
-        extra_outs = [
-            _resize_tensor(img, target_w, target_h, upscale, upscale_method, small_image_mode, pad_color, is_mask=False)
-            if img is not None
-            else torch.zeros((1, target_h, target_w, 3), dtype=torch.float32)
-            for img in extra_images
-        ]
-
         approx_mb = (target_w * target_h * 3) / (1024 * 1024)
         resolution_info = f"{target_w}x{target_h} | {approx_mb:.2f}MB | {target_w*target_h:,} pixels"
 
-        if unique_id and image is not None:
+        if unique_id and image1 is not None:
             try:
                 from server import PromptServer
-                memory_size_mb = (image_out.numel() * image_out.element_size()) / (1024 * 1024)
+                memory_size_mb = (image_outs[0].numel() * image_outs[0].element_size()) / (1024 * 1024)
                 PromptServer.instance.send_progress_text(
                     f"Output: {target_w} x {target_h} | {memory_size_mb:.2f}MB | {target_w*target_h:,} pixels",
                     unique_id,
@@ -558,7 +543,7 @@ class ComfyUI_PerfectVideoResolution:
             except Exception:
                 pass
 
-        result = (int(target_w), int(target_h), image_out, image2_out, mask_out, resolution_info, *extra_outs)
+        result = (int(target_w), int(target_h), mask_out, resolution_info, *image_outs)
 
         if image_dims is None:
             return result

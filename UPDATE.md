@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.6
+
+- Reference slots renamed `image1`..`image9` / `IMAGE1`..`IMAGE9` and the output column reordered: `width`, `height`, `MASK`, `resolution_info` on top, then the `IMAGE` outputs in a clean column. Grow is now symmetric — a fresh node shows `image1`/`IMAGE1`; connecting an image input reveals the next input **and** its matching output (up to 9, the MMH3 R2VA max). Breaking change: saved workflows need rewiring.
+
 ## Version 0.1.5
 
 - Growable reference-image slots (MMH3 R2VA style, up to 9 images): the node now starts with a single `image` input — connect it and `image2` appears, keep wiring and slots grow to `image9`; disconnect and the extras collapse. Each extra image gets a matching `IMAGE3`..`IMAGE9` output that appears at the tail of the node, resized to the same target as `IMAGE`/`IMAGE2`. `mask` stays the last input and the two base outputs are unchanged, so existing workflows keep working untouched.

@@ -302,12 +302,12 @@ const ADVANCED_WIDGETS = [
 
 // Growable reference slots, same discipline as QwenVL-Mod's forge_face:
 // always exactly one empty trailing image input — connect it and the next
-// appears (up to 9, the MMH3 R2VA max). Matching IMAGE3..9 outputs are
-// declared at the tail of RETURN_TYPES and shown/hidden append-only, so
-// existing link slot indices never shift. `mask` stays the last input.
+// appears (up to 9, the MMH3 R2VA max). IMAGE1..9 outputs mirror the inputs:
+// they sit at the tail of RETURN_TYPES and are shown/hidden append-only, so
+// link slot indices never shift. `mask` stays the last input.
 const MAX_IMAGES = 9;
-const IMAGE_SLOT = /^image\d*$/;
-const EXTRA_OUT = /^IMAGE[3-9]$/;
+const IMAGE_SLOT = /^image\d+$/;
+const IMAGE_OUT = /^IMAGE\d+$/;
 
 function reindexLinks(node) {
   node.inputs.forEach((inp, idx) => {
@@ -341,27 +341,20 @@ function growImageSlots(node) {
 }
 
 function syncImageOutputs(node) {
-  const count = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? "")).length;
-  const wanted = Math.max(0, count - 2); // IMAGE and IMAGE2 are always present
-  const extras = () => (node.outputs ?? []).filter((o) => EXTRA_OUT.test(o.name ?? ""));
-  while (extras().length < wanted) node.addOutput(`IMAGE${3 + extras().length}`, "IMAGE");
-  while (extras().length > wanted) {
-    const last = extras().pop();
+  const wanted = Math.max(1, (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? "")).length);
+  const outs = () => (node.outputs ?? []).filter((o) => IMAGE_OUT.test(o.name ?? ""));
+  while (outs().length < wanted) node.addOutput(`IMAGE${outs().length + 1}`, "IMAGE");
+  while (outs().length > wanted) {
+    const last = outs().pop();
     if (last.links?.length) break;
     node.removeOutput(node.outputs.indexOf(last));
   }
 }
 
 function initSlots(node) {
+  // Fresh nodes start minimal: image1 in, IMAGE1 out — everything grows on connect.
   if (app.configuringGraph) return;
-  // Fresh nodes start minimal: a single empty image input, only the two
-  // fixed outputs visible; extra slots grow on connect.
-  const image2 = node.inputs?.find((i) => i.name === "image2");
-  if (image2 && image2.link == null) {
-    node.removeInput(node.inputs.indexOf(image2));
-    reindexLinks(node);
-  }
-  for (let n = 9; n >= 3; n--) {
+  for (let n = 9; n >= 2; n--) {
     const idx = node.outputs?.findIndex((o) => o.name === `IMAGE${n}`) ?? -1;
     if (idx >= 0) node.removeOutput(idx);
   }
