@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.7
+
+- Fixed: after a workflow reload all nine `IMAGE` outputs stayed visible — unlinked tail outputs now collapse once graph configuration finishes, matching the visible inputs again.
+
 ## Version 0.1.6
 
 - Reference slots renamed `image1`..`image9` / `IMAGE1`..`IMAGE9` and the output column reordered: `width`, `height`, `MASK`, `resolution_info` on top, then the `IMAGE` outputs in a clean column. Grow is now symmetric — a fresh node shows `image1`/`IMAGE1`; connecting an image input reveals the next input **and** its matching output (up to 9, the MMH3 R2VA max). Breaking change: saved workflows need rewiring.
