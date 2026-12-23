@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.9
+
+- Fixed node size resetting on reload/section toggle: the shared Forge UI auto-resize now keeps the workflow-saved height and applies only the section delta when collapsing/expanding, preserving user-resized nodes.
+
 ## Version 0.1.8
 
 - Fixed growable image slot ordering: `mask` now stays at the input tail so `image2`+ grow after `image1`; saved workflows with the broken order re-index their links and fix themselves on load.
