@@ -1,5 +1,9 @@
 # Update Log
 
+## Version 0.1.8
+
+- Fixed growable image slot ordering: `mask` now stays at the input tail so `image2`+ grow after `image1`; saved workflows with the broken order re-index their links and fix themselves on load.
+
 ## Version 0.1.7
 
 - Fixed: after a workflow reload all nine `IMAGE` outputs stayed visible — unlinked tail outputs now collapse once graph configuration finishes, matching the visible inputs again.

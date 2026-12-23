@@ -317,6 +317,18 @@ function reindexLinks(node) {
   });
 }
 
+// `mask` is the last input. Nodes saved before the insert-before-mask fix
+// can arrive with mask in the middle of the imageN sequence — push it back
+// to the tail and reindex link target slots.
+function fixInputOrder(node) {
+  const inputs = node.inputs ?? [];
+  const maskIdx = inputs.findIndex((i) => i.name === "mask");
+  if (maskIdx >= 0 && maskIdx !== inputs.length - 1) {
+    inputs.push(inputs.splice(maskIdx, 1)[0]);
+    reindexLinks(node);
+  }
+}
+
 function growImageSlots(node) {
   if (app.configuringGraph) return;
   const slots = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? ""));
@@ -330,12 +342,7 @@ function growImageSlots(node) {
   const last = slots[slots.length - 1];
   if (last?.link != null && slots.length < MAX_IMAGES) {
     node.addInput(`image${slots.length + 1}`, "IMAGE");
-    const maskIdx = node.inputs.findIndex((i) => i.name === "mask");
-    if (maskIdx >= 0 && maskIdx < node.inputs.length - 1) {
-      const added = node.inputs.pop();
-      node.inputs.splice(maskIdx, 0, added);
-      reindexLinks(node);
-    }
+    fixInputOrder(node);
   }
   syncImageOutputs(node);
 }
@@ -364,12 +371,13 @@ function initSlots(node) {
 // verbatim, so linked extras survive a load — collapse the unlinked tail once
 // graph configuration is done (removing tail slots never shifts indices).
 function syncWhenIdle(node) {
-  if (!app.configuringGraph) return syncImageOutputs(node);
+  const sync = () => { syncImageOutputs(node); fixInputOrder(node); };
+  if (!app.configuringGraph) return sync();
   let tries = 0;
   const t = setInterval(() => {
     if (!app.configuringGraph || ++tries > 600) {
       clearInterval(t);
-      if (!app.configuringGraph) syncImageOutputs(node);
+      if (!app.configuringGraph) sync();
     }
   }, 50);
 }
