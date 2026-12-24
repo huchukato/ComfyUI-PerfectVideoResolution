@@ -1,5 +1,5 @@
 import { app } from "/scripts/app.js";
-import { injectForgeTheme, fxDOMPanel, fxEl, fxHideWidget, fxGroupWidgets } from "./forge_ui.js";
+import { injectForgeTheme, fxDOMPanel, fxEl, fxHideWidget, fxGroupWidgets, fxAccentButton } from "./forge_ui.js";
 
 const MODEL_CONFIGS = {
   "WAN 2.2": {
@@ -419,6 +419,7 @@ function buildForgePanel(node, widgets, config) {
 
   panel.append(models, aspects, ress, readout);
   const syncMirrors = fxGroupWidgets(node, panel, "Advanced", ADVANCED_WIDGETS);
+  panel.querySelector(".fx-section-head")?.append(fxAccentButton(node, panel));
 
   const refresh = () => {
     const model = modelWidget.value;
