@@ -1,5 +1,10 @@
 # Update Log
 
+
+## Version 0.1.10
+
+- Fixed the node growing oversized on load: the auto-resize no longer adds the size delta on top of the frontend-grown height (double-count). Targets the exact computed height, keeping only the extra space the user added manually.
+
 ## Version 0.1.9
 
 - Fixed node size resetting on reload/section toggle: the shared Forge UI auto-resize now keeps the workflow-saved height and applies only the section delta when collapsing/expanding, preserving user-resized nodes.
