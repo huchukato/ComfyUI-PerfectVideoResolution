@@ -1,6 +1,11 @@
 # Update Log
 
 
+## Version 0.1.12
+
+- Node sizing made deterministic: dropped the unreliable user-resize flag (programmatic setSize calls polluted it, so inflated heights were preserved forever). The node now always snaps to the computed content height; width stays user-resizable.
+
+
 ## Version 0.1.11
 
 - Real fix for the oversized node on the Vue renderer (frontend 1.61.x): the DOM widget slot height is read from the stretched element, so the node self-inflated. The panel now writes the inner content height into widget.computedHeight before sizing the node.
