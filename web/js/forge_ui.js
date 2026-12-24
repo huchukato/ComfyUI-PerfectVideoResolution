@@ -49,6 +49,7 @@ export function fxDOMPanel(node, name, el) {
         try { node.setSize([w, h]); } finally { node.__fxAuto = false; }
     };
     const apply = () => {
+        widget.computedHeight = inner.offsetHeight + 8;
         const size = node.computeSize();
         const cur = node.size?.[1] ?? 0;
         if (node.__fxH === undefined) {
