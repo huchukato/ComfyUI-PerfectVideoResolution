@@ -1,6 +1,12 @@
 # Update Log
 
 
+## Version 0.1.13
+
+- Per-node accent colour: gear button in the Advanced header opens the swatch picker, saved per node
+- Node height now computed instead of measured; muted violet title bar
+
+
 ## Version 0.1.12
 
 - Node sizing made deterministic: dropped the unreliable user-resize flag (programmatic setSize calls polluted it, so inflated heights were preserved forever). The node now always snaps to the computed content height; width stays user-resizable.
