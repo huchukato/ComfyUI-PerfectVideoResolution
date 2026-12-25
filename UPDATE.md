@@ -1,6 +1,10 @@
 # Update Log
 
 
+## Version 0.1.14
+
+- Fixed phantom image input on workflow load: saves carrying a legacy `image` slot (pre-0.1.6) or unlinked holes in the imageN run showed a ghost connector and shifted links down one slot (image2 → image3). On load the slot list is now normalized — linked slots keep their order and renumber to image1..N, stale/empty middle slots are dropped, one empty trailing slot, `mask` last.
+
 ## Version 0.1.13
 
 - Per-node accent colour: gear button in the Advanced header opens the swatch picker, saved per node

@@ -329,6 +329,41 @@ function fixInputOrder(node) {
   }
 }
 
+// Load-time repair: older saves can carry a legacy `image` input (pre-0.1.6)
+// or unlinked holes in the imageN run — both render as phantom slots and
+// shift the visible link targets. Linked slots keep their order and are
+// renumbered to image1..N; one empty trailing slot; `mask` stays last.
+function normalizeImageInputs(node) {
+  const inputs = node.inputs ?? [];
+  const isImg = (i) => IMAGE_SLOT.test(i.name ?? "") || i.name === "image";
+  const kept = inputs.filter((i) => isImg(i) && i.link != null);
+  for (let i = inputs.length - 1; i >= 0; i--) {
+    if (isImg(inputs[i])) inputs.splice(i, 1);
+  }
+  kept.forEach((inp, i) => {
+    inp.name = `image${i + 1}`;
+    inputs.push(inp);
+  });
+  if (kept.length < MAX_IMAGES) node.addInput(`image${kept.length + 1}`, "IMAGE");
+  fixInputOrder(node);
+  reindexLinks(node);
+}
+
+// Saves from before 0.1.14 carry a `resolution_info` output that no longer
+// exists: drop the stale slot and renumber origin_slot for every link that
+// sat after it, or the IMAGE outputs shift one position early.
+function normalizeOutputs(node) {
+  const idx = node.outputs?.findIndex((o) => o.name === "resolution_info") ?? -1;
+  if (idx < 0) return;
+  node.removeOutput(idx);
+  node.outputs.forEach((o, i) => {
+    (o.links ?? []).forEach((id) => {
+      const l = node.graph?.links?.[id];
+      if (l) l.origin_slot = i;
+    });
+  });
+}
+
 function growImageSlots(node) {
   if (app.configuringGraph) return;
   const slots = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? ""));
@@ -371,7 +406,7 @@ function initSlots(node) {
 // verbatim, so linked extras survive a load — collapse the unlinked tail once
 // graph configuration is done (removing tail slots never shifts indices).
 function syncWhenIdle(node) {
-  const sync = () => { syncImageOutputs(node); fixInputOrder(node); };
+  const sync = () => { normalizeImageInputs(node); normalizeOutputs(node); syncImageOutputs(node); };
   if (!app.configuringGraph) return sync();
   let tries = 0;
   const t = setInterval(() => {

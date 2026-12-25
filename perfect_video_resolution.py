@@ -440,8 +440,8 @@ class ComfyUI_PerfectVideoResolution:
             },
         }
 
-    RETURN_TYPES = ("INT", "INT", "MASK", "STRING") + ("IMAGE",) * 9
-    RETURN_NAMES = ("width", "height", "MASK", "resolution_info") + tuple(
+    RETURN_TYPES = ("INT", "INT", "MASK") + ("IMAGE",) * 9
+    RETURN_NAMES = ("width", "height", "MASK") + tuple(
         f"IMAGE{i}" for i in range(1, 10)
     )
     FUNCTION = "calculate"
@@ -529,9 +529,6 @@ class ComfyUI_PerfectVideoResolution:
         else:
             mask_out = torch.ones((1, target_h, target_w), dtype=torch.float32)
 
-        approx_mb = (target_w * target_h * 3) / (1024 * 1024)
-        resolution_info = f"{target_w}x{target_h} | {approx_mb:.2f}MB | {target_w*target_h:,} pixels"
-
         if unique_id and image1 is not None:
             try:
                 from server import PromptServer
@@ -543,7 +540,7 @@ class ComfyUI_PerfectVideoResolution:
             except Exception:
                 pass
 
-        result = (int(target_w), int(target_h), mask_out, resolution_info, *image_outs)
+        result = (int(target_w), int(target_h), mask_out, *image_outs)
 
         if image_dims is None:
             return result
