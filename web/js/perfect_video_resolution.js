@@ -349,13 +349,19 @@ function normalizeImageInputs(node) {
   reindexLinks(node);
 }
 
-// Saves from before 0.1.14 carry a `resolution_info` output that no longer
-// exists: drop the stale slot and renumber origin_slot for every link that
-// sat after it, or the IMAGE outputs shift one position early.
+// Saves and duplicated nodes can carry stale outputs that no longer exist
+// (`resolution_info` pre-0.1.14, COMBO sockets left by widget-to-output
+// experiments): drop them and renumber origin_slot for every link behind.
+const VALID_OUT = /^(width|height|MASK|IMAGE\d+)$/;
 function normalizeOutputs(node) {
-  const idx = node.outputs?.findIndex((o) => o.name === "resolution_info") ?? -1;
-  if (idx < 0) return;
-  node.removeOutput(idx);
+  let dirty = false;
+  for (let i = (node.outputs ?? []).length - 1; i >= 0; i--) {
+    if (!VALID_OUT.test(node.outputs[i].name ?? "")) {
+      node.removeOutput(i);
+      dirty = true;
+    }
+  }
+  if (!dirty) return;
   node.outputs.forEach((o, i) => {
     (o.links ?? []).forEach((id) => {
       const l = node.graph?.links?.[id];
@@ -366,6 +372,20 @@ function normalizeOutputs(node) {
 
 function growImageSlots(node) {
   if (app.configuringGraph) return;
+  // Stale slots from older versions (`image` pre-0.1.6, experimental `prompt`)
+  // can ride in duplicated/pasted nodes: drop dead copies, renumber a linked
+  // `image` under the next free imageN name so the wire survives.
+  const all = node.inputs ?? [];
+  for (let i = all.length - 1; i >= 0; i--) {
+    const inp = all[i];
+    if (inp.name === "prompt" || (inp.name === "image" && inp.link == null)) {
+      node.removeInput(i);
+    } else if (inp.name === "image") {
+      const maxN = Math.max(0, ...all.filter((x) => IMAGE_SLOT.test(x.name ?? "")).map((x) => Number(x.name.slice(5))));
+      inp.name = `image${maxN + 1}`;
+    }
+  }
+  normalizeOutputs(node);
   const slots = (node.inputs ?? []).filter((i) => IMAGE_SLOT.test(i.name ?? ""));
   for (let i = slots.length - 1; i > 0; i--) {
     if (slots[i].link == null && slots[i - 1].link == null) {
@@ -557,6 +577,7 @@ app.registerExtension({
     fxHideWidget(aspectWidget);
     fxHideWidget(resWidget);
     buildForgePanel(node, { modelWidget, aspectWidget, resWidget }, config);
+    growImageSlots(node);
     initSlots(node);
   },
 
