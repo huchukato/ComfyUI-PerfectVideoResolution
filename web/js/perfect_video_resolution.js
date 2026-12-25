@@ -335,6 +335,11 @@ function fixInputOrder(node) {
 // renumbered to image1..N; one empty trailing slot; `mask` stays last.
 function normalizeImageInputs(node) {
   const inputs = node.inputs ?? [];
+  // Widget-converted inputs (COMBO/STRING sockets from widget-to-input
+  // experiments) are stale here — the panel owns the widgets.
+  for (let i = inputs.length - 1; i >= 0; i--) {
+    if (inputs[i].widget || inputs[i].name === "prompt") node.removeInput(i);
+  }
   const isImg = (i) => IMAGE_SLOT.test(i.name ?? "") || i.name === "image";
   const kept = inputs.filter((i) => isImg(i) && i.link != null);
   for (let i = inputs.length - 1; i >= 0; i--) {
@@ -378,7 +383,7 @@ function growImageSlots(node) {
   const all = node.inputs ?? [];
   for (let i = all.length - 1; i >= 0; i--) {
     const inp = all[i];
-    if (inp.name === "prompt" || (inp.name === "image" && inp.link == null)) {
+    if (inp.widget || inp.name === "prompt" || (inp.name === "image" && inp.link == null)) {
       node.removeInput(i);
     } else if (inp.name === "image") {
       const maxN = Math.max(0, ...all.filter((x) => IMAGE_SLOT.test(x.name ?? "")).map((x) => Number(x.name.slice(5))));

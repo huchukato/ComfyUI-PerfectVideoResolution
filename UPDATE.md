@@ -1,6 +1,11 @@
 # Update Log
 
 
+## Version 0.1.16
+
+- Drops widget-converted inputs too (COMBO/STRING sockets left by widget-to-input experiments) — the actual source of the phantom dots, on load and on node edits.
+
+
 ## Version 0.1.15
 
 - Also drops stale outputs on load and on node edits: `resolution_info` (removed in 0.1.14) and COMBO sockets left by widget-to-output experiments no longer survive as phantom slots.
