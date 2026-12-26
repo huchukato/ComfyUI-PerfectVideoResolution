@@ -1,6 +1,13 @@
 # Update Log
 
 
+## Version 0.1.19
+
+- Fix link shift on widget toggles: `use_image_aspect` and `upscale` now run `normalizeImageInputs` on every toggle — linked image inputs no longer slide to the next slot (image2 → image3).
+
+
+
+
 ## Version 0.1.16
 
 - Drops widget-converted inputs too (COMBO/STRING sockets left by widget-to-input experiments) — the actual source of the phantom dots, on load and on node edits.

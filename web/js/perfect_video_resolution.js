@@ -565,6 +565,21 @@ app.registerExtension({
       updateResolutionOptions(node, config, { aspectRatio: value });
     };
 
+    // Toggling a hidden boolean can leave a phantom widget-socket or slot
+    // insertion that shifts imageN links (image2's wire lands on image3):
+    // re-normalize after the frontend settles so the linked run is compacted
+    // and every link's target_slot is rebuilt against live input indices.
+    for (const name of ["use_image_aspect", "upscale"]) {
+      const w = node.widgets?.find((w) => w.name === name);
+      if (!w) continue;
+      const orig = w.callback;
+      w.callback = function () {
+        const r = orig?.apply(this, arguments);
+        setTimeout(() => { normalizeImageInputs(node); normalizeOutputs(node); syncImageOutputs(node); }, 0);
+        return r;
+      };
+    }
+
     const onExecuted = node.onExecuted;
     node.onExecuted = function (output) {
       onExecuted?.call(this, output);
