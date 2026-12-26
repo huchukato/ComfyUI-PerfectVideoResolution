@@ -429,7 +429,7 @@ class ComfyUI_PerfectVideoResolution:
                 "upscale_method": (["lanczos", "bilinear", "bicubic", "nearest"], {"default": "lanczos"}),
                 "small_image_mode": (["none", "crop", "pad"], {"default": "none"}),
                 "pad_color": ("STRING", {"default": "#000000"}),
-                "use_image_aspect": ("BOOLEAN", {"default": True}),
+                "use_image_aspect": ("BOOLEAN", {"default": False}),
             },
             "optional": {
                 "image1": ("IMAGE",),

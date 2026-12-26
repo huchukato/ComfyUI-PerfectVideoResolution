@@ -2,7 +2,7 @@ import { app } from "/scripts/app.js";
 
 // PerfectVideoResolution node branding — Forge family look (ForgeHub accent).
 
-const THEME = { nodeColor: "#342b63", nodeBgColor: "#221c3f", width: 340 };
+const THEME = { nodeColor: "#4D4091", nodeBgColor: "#1A1632", width: 340 };
 
 app.registerExtension({
     name: "PerfectVideoResolution.BrandColors",
