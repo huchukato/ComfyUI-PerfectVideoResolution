@@ -404,6 +404,9 @@ function growImageSlots(node) {
     node.addInput(`image${slots.length + 1}`, "IMAGE");
     fixInputOrder(node);
   }
+  // removeInput() above does not shift link.target_slot for later inputs —
+  // rebuild every slot mapping before the outputs sync.
+  reindexLinks(node);
   syncImageOutputs(node);
 }
 
