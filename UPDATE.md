@@ -1,6 +1,11 @@
 # Update Log
 
 
+## Version 0.1.20
+
+- Fixed image slots: `image1`/`image2` are now declared inputs with `IMAGE1`/`IMAGE2` outputs — the growable image3..9 autogrow is gone (kept shifting links on load, and broke inside subgraphs). Old saves migrate automatically: linked image slots are renumbered into the two fixed slots.
+
+
 ## Version 0.1.19
 
 - Fix link shift on widget toggles: `use_image_aspect` and `upscale` now run `normalizeImageInputs` on every toggle — linked image inputs no longer slide to the next slot (image2 → image3).

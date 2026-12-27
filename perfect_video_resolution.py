@@ -433,6 +433,7 @@ class ComfyUI_PerfectVideoResolution:
             },
             "optional": {
                 "image1": ("IMAGE",),
+                "image2": ("IMAGE",),
                 "mask": ("MASK",),
             },
             "hidden": {
@@ -440,10 +441,8 @@ class ComfyUI_PerfectVideoResolution:
             },
         }
 
-    RETURN_TYPES = ("INT", "INT", "MASK") + ("IMAGE",) * 9
-    RETURN_NAMES = ("width", "height", "MASK") + tuple(
-        f"IMAGE{i}" for i in range(1, 10)
-    )
+    RETURN_TYPES = ("INT", "INT", "MASK", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("width", "height", "MASK", "IMAGE1", "IMAGE2")
     FUNCTION = "calculate"
     CATEGORY = "utils"
 
@@ -463,6 +462,7 @@ class ComfyUI_PerfectVideoResolution:
         pad_color: str,
         use_image_aspect: bool,
         image1=None,
+        image2=None,
         mask=None,
         unique_id=None,
         **kwargs,
@@ -473,9 +473,7 @@ class ComfyUI_PerfectVideoResolution:
         fallback_aspect = config["fallback_aspect"]
         default_divisible_by = config["default_divisible_by"]
 
-        # Growable reference slots: image1 is declared, image2..image9 arrive
-        # via kwargs (MMH3 R2VA takes up to 9).
-        all_images = [image1] + [kwargs.get(f"image{i}") for i in range(2, 10)]
+        all_images = [image1, image2]
 
         if divisible_by <= 0:
             divisible_by = default_divisible_by

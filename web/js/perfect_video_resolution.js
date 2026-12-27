@@ -305,7 +305,7 @@ const ADVANCED_WIDGETS = [
 // appears (up to 9, the MMH3 R2VA max). IMAGE1..9 outputs mirror the inputs:
 // they sit at the tail of RETURN_TYPES and are shown/hidden append-only, so
 // link slot indices never shift. `mask` stays the last input.
-const MAX_IMAGES = 9;
+const MAX_IMAGES = 2;
 const IMAGE_SLOT = /^image\d+$/;
 const IMAGE_OUT = /^IMAGE\d+$/;
 
@@ -424,7 +424,7 @@ function syncImageOutputs(node) {
 function initSlots(node) {
   // Fresh nodes start minimal: image1 in, IMAGE1 out — everything grows on connect.
   if (app.configuringGraph) return;
-  for (let n = 9; n >= 2; n--) {
+  for (let n = 9; n >= 3; n--) {
     const idx = node.outputs?.findIndex((o) => o.name === `IMAGE${n}`) ?? -1;
     if (idx >= 0) node.removeOutput(idx);
   }
