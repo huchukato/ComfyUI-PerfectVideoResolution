@@ -1,6 +1,12 @@
 # Update Log
 
 
+## Version 0.1.21
+
+- LTX presets: every size is now divisible by 64 — in the two-stage (spatial x2) pipelines the halved base latent lands exactly on the 32-px latent grid, so the output resolution matches the selected preset instead of snapping to a different size (e.g. `Native — 736×1312` no longer renders as 704×1280).
+
+
+
 ## Version 0.1.20
 
 - Fixed image slots: `image1`/`image2` are now declared inputs with `IMAGE1`/`IMAGE2` outputs — the growable image3..9 autogrow is gone (kept shifting links on load, and broke inside subgraphs). Old saves migrate automatically: linked image slots are renumbered into the two fixed slots.
