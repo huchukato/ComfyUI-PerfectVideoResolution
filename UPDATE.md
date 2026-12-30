@@ -1,6 +1,14 @@
 # Update Log
 
 
+## Version 0.1.22
+
+- LTX preset list now updated in the frontend too (the JS panel carries its own copy — the 0.1.21 Python-side update alone left the old values on screen).
+- Preset rows now refresh the panel on click — before, picking a size updated the hidden widget but the highlight/readout stayed stuck until an aspect switch.
+
+
+
+
 ## Version 0.1.21
 
 - LTX presets: every size is now divisible by 64 — in the two-stage (spatial x2) pipelines the halved base latent lands exactly on the 32-px latent grid, so the output resolution matches the selected preset instead of snapping to a different size (e.g. `Native — 736×1312` no longer renders as 704×1280).
